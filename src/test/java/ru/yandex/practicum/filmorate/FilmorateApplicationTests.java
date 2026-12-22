@@ -173,7 +173,8 @@ class FilmorateApplicationTests {
         film.setDescription("Обновленное описание");
         film.setDuration(120);
         film.setMpa(new Mpa(2, "PG"));
-        film.setGenres(Set.of(new Genre(2, "Драма")));
+        film.getGenres().clear();
+        film.getGenres().add(new Genre(2, "Драма"));
 
         filmStorage.update(film);
 
@@ -320,7 +321,8 @@ class FilmorateApplicationTests {
         film.setDuration(duration);
         film.setMpa(new Mpa(mpaId, null));
         if (genres != null) {
-            film.setGenres(genres);
+            film.getGenres().clear();
+            film.getGenres().addAll(genres);
         }
         return film;
     }

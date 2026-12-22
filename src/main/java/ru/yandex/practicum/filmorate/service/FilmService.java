@@ -16,9 +16,12 @@ import ru.yandex.practicum.filmorate.storage.MpaStorage;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
+@Transactional(readOnly = true)
 public class FilmService {
 
     private static final LocalDate CINEMA_BIRTHDAY = LocalDate.of(1895, 12, 28);
@@ -118,13 +121,15 @@ public class FilmService {
         }
 
         if (film.getGenres() != null && !film.getGenres().isEmpty()) {
+            Set<Integer> existingGenreIds = genreStorage.findAll().stream()
+                    .map(Genre::getId)
+                    .collect(Collectors.toSet());
+
             for (Genre genre : film.getGenres()) {
-                int genreId = genre.getId();
-                genreStorage.findById(genreId)
-                        .orElseThrow(() -> {
-                            log.warn("Жанр с id={} не найден", genreId);
-                            return new NotFoundException("Жанр с id=" + genreId + " не найден");
-                        });
+                if (!existingGenreIds.contains(genre.getId())) {
+                    log.warn("Жанр с id={} не найден", genre.getId());
+                    throw new NotFoundException("Жанр с id=" + genre.getId() + " не найден");
+                }
             }
         }
     }
