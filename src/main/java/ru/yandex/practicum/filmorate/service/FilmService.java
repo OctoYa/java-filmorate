@@ -2,31 +2,44 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.storage.FilmStorage;
+import ru.yandex.practicum.filmorate.storage.GenreStorage;
+import ru.yandex.practicum.filmorate.storage.MpaStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
+@Transactional(readOnly = true)
 public class FilmService {
 
     private static final LocalDate CINEMA_BIRTHDAY = LocalDate.of(1895, 12, 28);
 
     private final FilmStorage filmStorage;
     private final UserService userService;
+    private final MpaStorage mpaStorage;
+    private final GenreStorage genreStorage;
 
     @Autowired
-    public FilmService(FilmStorage filmStorage, UserService userService) {
+    public FilmService(@Qualifier("filmDbStorage") FilmStorage filmStorage,
+                       UserService userService,
+                       MpaStorage mpaStorage,
+                       GenreStorage genreStorage) {
         this.filmStorage = filmStorage;
         this.userService = userService;
+        this.mpaStorage = mpaStorage;
+        this.genreStorage = genreStorage;
     }
 
     public Collection<Film> findAll() {
@@ -41,13 +54,17 @@ public class FilmService {
                 });
     }
 
+    @Transactional
     public Film create(Film film) {
         validateReleaseDate(film.getReleaseDate());
+        validateMpaAndGenres(film);
+
         Film createdFilm = filmStorage.create(film);
         log.info("Добавлен новый фильм: id={}, name='{}'", createdFilm.getId(), createdFilm.getName());
         return createdFilm;
     }
 
+    @Transactional
     public Film update(Film newFilm) {
         if (newFilm.getId() == null) {
             log.warn("Ошибка валидации при обновлении фильма: не указан id");
@@ -56,44 +73,64 @@ public class FilmService {
 
         findById(newFilm.getId());
         validateReleaseDate(newFilm.getReleaseDate());
+        validateMpaAndGenres(newFilm);
 
         Film updatedFilm = filmStorage.update(newFilm);
         log.info("Обновлён фильм с id={}: {}", updatedFilm.getId(), updatedFilm);
         return updatedFilm;
     }
 
+    @Transactional
     public void addLike(Long filmId, Long userId) {
-        Film film = findById(filmId);
+        findById(filmId);
         userService.findById(userId);
 
-        boolean added = film.getLikes().add(userId);
-        if (!added) {
-            log.debug("Пользователь id={} уже ставил лайк фильму id={}", userId, filmId);
-        }
-        log.info("Пользователь id={} поставил лайк фильму id={} (всего лайков: {})",
-                userId, filmId, film.getLikes().size());
+        filmStorage.addLike(filmId, userId);
+        log.info("Пользователь id={} поставил лайк фильму id={}", userId, filmId);
     }
 
+    @Transactional
     public void removeLike(Long filmId, Long userId) {
-        Film film = findById(filmId);
+        findById(filmId);
         userService.findById(userId);
 
-        film.getLikes().remove(userId);
+        filmStorage.removeLike(filmId, userId);
         log.info("Пользователь id={} удалил лайк у фильма id={}", userId, filmId);
     }
 
     public List<Film> getPopularFilms(int count) {
         log.debug("Формирование списка из {} наиболее популярных фильмов", count);
-        return filmStorage.findAll().stream()
-                .sorted(Comparator.comparingInt((Film f) -> f.getLikes().size()).reversed())
-                .limit(count)
-                .collect(Collectors.toList());
+        return filmStorage.getPopular(count);
     }
 
     private void validateReleaseDate(LocalDate releaseDate) {
         if (releaseDate.isBefore(CINEMA_BIRTHDAY)) {
             log.warn("Ошибка валидации даты релиза: {} раньше 28.12.1895", releaseDate);
             throw new ValidationException("Дата релиза не может быть раньше 28 декабря 1895 года");
+        }
+    }
+
+    private void validateMpaAndGenres(Film film) {
+        if (film.getMpa() != null) {
+            int mpaId = film.getMpa().getId();
+            mpaStorage.findById(mpaId)
+                    .orElseThrow(() -> {
+                        log.warn("Рейтинг MPA с id={} не найден", mpaId);
+                        return new NotFoundException("Рейтинг MPA с id=" + mpaId + " не найден");
+                    });
+        }
+
+        if (film.getGenres() != null && !film.getGenres().isEmpty()) {
+            Set<Integer> existingGenreIds = genreStorage.findAll().stream()
+                    .map(Genre::getId)
+                    .collect(Collectors.toSet());
+
+            for (Genre genre : film.getGenres()) {
+                if (!existingGenreIds.contains(genre.getId())) {
+                    log.warn("Жанр с id={} не найден", genre.getId());
+                    throw new NotFoundException("Жанр с id=" + genre.getId() + " не найден");
+                }
+            }
         }
     }
 }

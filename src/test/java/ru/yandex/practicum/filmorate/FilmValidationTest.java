@@ -9,14 +9,16 @@ import org.junit.jupiter.api.Test;
 import ru.yandex.practicum.filmorate.controller.FilmController;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.model.Genre;
+import ru.yandex.practicum.filmorate.model.Mpa;
 import ru.yandex.practicum.filmorate.service.FilmService;
 import ru.yandex.practicum.filmorate.service.UserService;
-import ru.yandex.practicum.filmorate.storage.FilmStorage;
-import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
-import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
-import ru.yandex.practicum.filmorate.storage.UserStorage;
+import ru.yandex.practicum.filmorate.storage.*;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,10 +36,34 @@ class FilmValidationTest {
         FilmStorage filmStorage = new InMemoryFilmStorage();
         UserStorage userStorage = new InMemoryUserStorage();
         UserService userService = new UserService(userStorage);
-        FilmService filmService = new FilmService(filmStorage, userService);
+
+        MpaStorage dummyMpaStorage = new MpaStorage() {
+            @Override
+            public Collection<Mpa> findAll() {
+                return List.of();
+            }
+
+            @Override
+            public Optional<Mpa> findById(int id) {
+                return Optional.of(new Mpa(id, "PG-13"));
+            }
+        };
+
+        GenreStorage dummyGenreStorage = new GenreStorage() {
+            @Override
+            public Collection<Genre> findAll() {
+                return List.of();
+            }
+
+            @Override
+            public Optional<Genre> findById(int id) {
+                return Optional.of(new Genre(id, "Фантастика"));
+            }
+        };
+
+        FilmService filmService = new FilmService(filmStorage, userService, dummyMpaStorage, dummyGenreStorage);
         filmController = new FilmController(filmService);
     }
-
 
     private Film createValidFilm() {
         Film film = new Film();
@@ -45,6 +71,7 @@ class FilmValidationTest {
         film.setDescription("Фантастический эпос о путешествиях во времени и пространстве.");
         film.setReleaseDate(LocalDate.of(2014, 11, 6));
         film.setDuration(169);
+        film.setMpa(new Mpa(3, "PG-13"));
         return film;
     }
 
@@ -106,3 +133,4 @@ class FilmValidationTest {
         assertFalse(violations.isEmpty(), "Пустой объект Film не должен проходить валидацию");
     }
 }
+
