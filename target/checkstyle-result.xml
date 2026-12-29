@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<checkstyle version="9.3">
+<file name="D:\java_projects\grup_project\java-filmorate\src\main\java\ru\yandex\practicum\filmorate\FilmorateApplication.java">
+</file>
+<file name="D:\java_projects\grup_project\java-filmorate\src\main\java\ru\yandex\practicum\filmorate\storage\FilmDbStorage.java">
+</file>
+<file name="D:\java_projects\grup_project\java-filmorate\src\main\java\ru\yandex\practicum\filmorate\storage\UserDbStorage.java">
+</file>
+</checkstyle>
