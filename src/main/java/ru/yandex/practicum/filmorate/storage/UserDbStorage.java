@@ -92,12 +92,14 @@ public class UserDbStorage implements UserStorage {
         Integer count = jdbcTemplate.queryForObject(checkSql, Integer.class, friendId, userId);
 
         if (count != null && count > 0) {
-            String insertConfirmedSql = "MERGE INTO user_friends (user_id, friend_id, status_id) KEY (user_id, friend_id) VALUES (?, ?, 2)";
+            String insertConfirmedSql = "MERGE INTO user_friends (user_id, friend_id, status_id)" +
+                    " KEY (user_id, friend_id) VALUES (?, ?, 2)";
             String updateReverseSql = "UPDATE user_friends SET status_id = 2 WHERE user_id = ? AND friend_id = ?";
             jdbcTemplate.update(insertConfirmedSql, userId, friendId);
             jdbcTemplate.update(updateReverseSql, friendId, userId);
         } else {
-            String insertUnconfirmedSql = "MERGE INTO user_friends (user_id, friend_id, status_id) KEY (user_id, friend_id) VALUES (?, ?, 1)";
+            String insertUnconfirmedSql = "MERGE INTO user_friends (user_id, friend_id, status_id)" +
+                    " KEY (user_id, friend_id) VALUES (?, ?, 1)";
             jdbcTemplate.update(insertUnconfirmedSql, userId, friendId);
         }
     }
