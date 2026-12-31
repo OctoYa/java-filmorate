@@ -48,9 +48,9 @@ public class DirectorService {
 
     @Transactional
     public Director createDirector(Director director) {
-       Director createDirector = directorStorage.createDirector(director);
+        Director createDirector = directorStorage.createDirector(director);
         log.info("Добавлен новый режиссер: id={}, name='{}'", createDirector.getId(), createDirector.getName());
-       return createDirector;
+        return createDirector;
     }
 
     @Transactional
