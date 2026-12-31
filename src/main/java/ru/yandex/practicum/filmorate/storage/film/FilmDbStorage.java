@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.mapper.FilmRowMapper;
 import ru.yandex.practicum.filmorate.model.Film;
-import ru.yandex.practicum.filmorate.model.Genre;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -21,31 +20,26 @@ import java.util.stream.Collectors;
 public class FilmDbStorage implements FilmStorage {
 
     private final JdbcTemplate jdbcTemplate;
-
     private final FilmRowMapper filmRowMapper;
+    private final FilmQueryHelper filmQueryHelper;
 
     @Override
     public Collection<Film> findAll() {
         String sql = "SELECT f.*, m.name AS mpa_name " +
-                "FROM films f " +
-                "JOIN mpa m ON f.mpa_id = m.id";
-        List<Film> films = jdbcTemplate.query(sql, filmRowMapper);
-        loadGenresForFilms(films);
-        loadLikesForFilms(films);
-        return films;
+                "FROM films f JOIN mpa m ON f.mpa_id = m.id";
+        return filmQueryHelper.queryFilms(sql);
     }
 
     @Override
     public Optional<Film> findById(Long id) {
         String sql = "SELECT f.*, m.name AS mpa_name " +
-                "FROM films f " +
-                "JOIN mpa m ON f.mpa_id = m.id " +
+                "FROM films f JOIN mpa m ON f.mpa_id = m.id " +
                 "WHERE f.id = ?";
         try {
             Film film = jdbcTemplate.queryForObject(sql, filmRowMapper, id);
             if (film != null) {
-                loadGenresForFilms(List.of(film));
-                loadLikesForFilms(List.of(film));
+                filmQueryHelper.loadGenresForFilms(List.of(film));
+                filmQueryHelper.loadLikesForFilms(List.of(film));
             }
             return Optional.ofNullable(film);
         } catch (EmptyResultDataAccessException e) {
@@ -119,9 +113,7 @@ public class FilmDbStorage implements FilmStorage {
                 "GROUP BY f.id, f.name, f.description, f.release_date, f.duration, f.mpa_id, m.name " +
                 "ORDER BY COUNT(fl.user_id) DESC " +
                 "LIMIT ?";
-        List<Film> films = jdbcTemplate.query(sql, filmRowMapper, count);
-        loadGenresForFilms(films);
-        return films;
+        return filmQueryHelper.queryFilms(sql, count);
     }
 
     private void saveFilmGenres(Film film) {
@@ -133,49 +125,5 @@ public class FilmDbStorage implements FilmStorage {
                 .map(genre -> new Object[]{film.getId(), genre.getId()})
                 .collect(Collectors.toList());
         jdbcTemplate.batchUpdate(sql, batchArgs);
-    }
-
-    private void loadGenresForFilms(List<Film> films) {
-        if (films.isEmpty()) {
-            return;
-        }
-        Map<Long, Film> filmMap = films.stream()
-                .collect(Collectors.toMap(Film::getId, f -> f));
-
-        String inSql = String.join(",", Collections.nCopies(films.size(), "?"));
-        String sql = "SELECT fg.film_id, g.id, g.name " +
-                "FROM film_genres fg " +
-                "JOIN genres g ON fg.genre_id = g.id " +
-                "WHERE fg.film_id IN (" + inSql + ") " +
-                "ORDER BY g.id";
-
-        jdbcTemplate.query(sql, rs -> {
-            long filmId = rs.getLong("film_id");
-            Genre genre = new Genre(rs.getInt("id"), rs.getString("name"));
-            Film film = filmMap.get(filmId);
-            if (film != null) {
-                film.getGenres().add(genre);
-            }
-        }, filmMap.keySet().toArray());
-    }
-
-    private void loadLikesForFilms(List<Film> films) {
-        if (films.isEmpty()) {
-            return;
-        }
-        Map<Long, Film> filmMap = films.stream()
-                .collect(Collectors.toMap(Film::getId, f -> f));
-
-        String inSql = String.join(",", Collections.nCopies(films.size(), "?"));
-        String sql = "SELECT film_id, user_id FROM film_likes WHERE film_id IN (" + inSql + ")";
-
-        jdbcTemplate.query(sql, rs -> {
-            long filmId = rs.getLong("film_id");
-            long userId = rs.getLong("user_id");
-            Film film = filmMap.get(filmId);
-            if (film != null) {
-                film.getLikes().add(userId);
-            }
-        }, filmMap.keySet().toArray());
     }
 }

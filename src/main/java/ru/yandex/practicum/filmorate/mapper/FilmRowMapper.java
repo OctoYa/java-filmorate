@@ -13,7 +13,7 @@ import java.sql.SQLException;
 public class FilmRowMapper implements RowMapper<Film> {
 
     @Override
-    public Film mapRow(ResultSet rs, int rowNum) throws SQLException {
+    public Film mapRow(ResultSet rs, int rn) throws SQLException {
         Film film = new Film();
         film.setId(rs.getLong("id"));
         film.setName(rs.getString("name"));
