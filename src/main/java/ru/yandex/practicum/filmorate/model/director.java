@@ -1,4 +1,12 @@
 package ru.yandex.practicum.filmorate.model;
 
-public class director {
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+
+@Data
+public class Director {
+    private Long id;
+
+    @NotBlank(message = "Имя не может быть пустым")
+    private String name;
 }
