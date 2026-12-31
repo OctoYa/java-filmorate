@@ -11,6 +11,7 @@ import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
+import ru.yandex.practicum.filmorate.service.DirectorService;
 import ru.yandex.practicum.filmorate.service.FilmService;
 import ru.yandex.practicum.filmorate.service.UserService;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
@@ -66,8 +67,9 @@ class FilmValidationTest {
             }
         };
 
-        FilmService filmService = new FilmService(filmStorage, userService, dummyMpaStorage, dummyGenreStorage);
-        filmController = new FilmController(filmService);
+        FilmService filmService = new FilmService(filmStorage, userService,
+                dummyMpaStorage, dummyGenreStorage, null);
+        filmController = new FilmController(filmService, null);
     }
 
     private Film createValidFilm() {
@@ -138,4 +140,3 @@ class FilmValidationTest {
         assertFalse(violations.isEmpty(), "Пустой объект Film не должен проходить валидацию");
     }
 }
-
