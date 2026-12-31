@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.filmorate.mapper.FilmRowMapper;
+import ru.yandex.practicum.filmorate.model.Director;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
 
@@ -23,6 +24,7 @@ public class FilmQueryHelper {
         List<Film> films = jdbcTemplate.query(sql, filmRowMapper, args);
         loadGenresForFilms(films);
         loadLikesForFilms(films);
+        loadDirectorsForFilms(films);
         return films;
     }
 
@@ -66,6 +68,32 @@ public class FilmQueryHelper {
             Film film = filmMap.get(filmId);
             if (film != null) {
                 film.getLikes().add(userId);
+            }
+        }, filmMap.keySet().toArray());
+    }
+
+    public void loadDirectorsForFilms(List<Film> films) {
+        if (films.isEmpty()) {
+            return;
+        }
+        Map<Long, Film> filmMap = films.stream()
+                .collect(Collectors.toMap(Film::getId, f -> f));
+
+        String inSql = String.join(",", Collections.nCopies(films.size(), "?"));
+        String sql = "SELECT fd.film_id, d.id, d.name " +
+                "FROM film_directors fd " +
+                "JOIN directors d ON fd.director_id = d.id " +
+                "WHERE fd.film_id IN (" + inSql + ") " +
+                "ORDER BY d.id";
+
+        jdbcTemplate.query(sql, rs -> {
+            long filmId = rs.getLong("film_id");
+            Director director = new Director();
+            director.setId(rs.getLong("id"));
+            director.setName(rs.getString("name"));
+            Film film = filmMap.get(filmId);
+            if (film != null) {
+                film.getDirectors().add(director);
             }
         }, filmMap.keySet().toArray());
     }

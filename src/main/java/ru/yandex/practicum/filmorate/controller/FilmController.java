@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.service.DirectorService;
 import ru.yandex.practicum.filmorate.service.FilmService;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 
@@ -16,6 +17,7 @@ import java.util.List;
 public class FilmController {
 
     private final FilmService filmService;
+    private final DirectorService directorService;
 
     @GetMapping
     public Collection<Film> findAll() {
@@ -53,5 +55,18 @@ public class FilmController {
             throw new ValidationException("Параметр count должен быть положительным числом");
         }
         return filmService.getPopularFilms(count);
+    }
+
+    @GetMapping("/director/{directorId}")
+    public Collection<Film> getFilmsByDirector(
+            @PathVariable Long directorId,
+            @RequestParam(defaultValue = "year") String sortBy) {
+        if ("likes".equals(sortBy)) {
+            return directorService.getFilmsByLikes(directorId);
+        } else if ("year".equals(sortBy)) {
+            return directorService.getFilmsByYear(directorId);
+        } else {
+            throw new ValidationException("Параметр sortBy должен быть 'year' или 'likes'");
+        }
     }
 }

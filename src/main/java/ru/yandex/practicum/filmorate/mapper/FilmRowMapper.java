@@ -29,7 +29,7 @@ public class FilmRowMapper implements RowMapper<Film> {
         long mpaId = rs.getLong("mpa_id");
         if (!rs.wasNull()) {
             Mpa mpa = new Mpa();
-            mpa.setId((int) mpaId);          // каст long → int
+            mpa.setId((int) mpaId);
             mpa.setName(rs.getString("mpa_name"));
             film.setMpa(mpa);
         }

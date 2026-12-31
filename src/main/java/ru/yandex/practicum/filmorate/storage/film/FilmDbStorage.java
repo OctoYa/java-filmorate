@@ -40,6 +40,7 @@ public class FilmDbStorage implements FilmStorage {
             if (film != null) {
                 filmQueryHelper.loadGenresForFilms(List.of(film));
                 filmQueryHelper.loadLikesForFilms(List.of(film));
+                filmQueryHelper.loadDirectorsForFilms(List.of(film));
             }
             return Optional.ofNullable(film);
         } catch (EmptyResultDataAccessException e) {
@@ -65,6 +66,7 @@ public class FilmDbStorage implements FilmStorage {
 
         film.setId(Objects.requireNonNull(keyHolder.getKey()).longValue());
         saveFilmGenres(film);
+        saveFilmDirectors(film);
         return findById(film.getId()).orElse(film);
     }
 
@@ -83,6 +85,9 @@ public class FilmDbStorage implements FilmStorage {
 
         jdbcTemplate.update("DELETE FROM film_genres WHERE film_id = ?", film.getId());
         saveFilmGenres(film);
+
+        jdbcTemplate.update("DELETE FROM film_directors WHERE film_id = ?", film.getId());
+        saveFilmDirectors(film);
 
         return findById(film.getId()).orElse(film);
     }
@@ -123,6 +128,17 @@ public class FilmDbStorage implements FilmStorage {
         String sql = "MERGE INTO film_genres (film_id, genre_id) KEY (film_id, genre_id) VALUES (?, ?)";
         List<Object[]> batchArgs = film.getGenres().stream()
                 .map(genre -> new Object[]{film.getId(), genre.getId()})
+                .collect(Collectors.toList());
+        jdbcTemplate.batchUpdate(sql, batchArgs);
+    }
+
+    private void saveFilmDirectors(Film film) {
+        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+            return;
+        }
+        String sql = "MERGE INTO film_directors (film_id, director_id) KEY (film_id, director_id) VALUES (?, ?)";
+        List<Object[]> batchArgs = film.getDirectors().stream()
+                .map(director -> new Object[]{film.getId(), director.getId()})
                 .collect(Collectors.toList());
         jdbcTemplate.batchUpdate(sql, batchArgs);
     }

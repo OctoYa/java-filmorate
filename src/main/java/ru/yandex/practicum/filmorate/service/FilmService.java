@@ -7,8 +7,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
+import ru.yandex.practicum.filmorate.model.Director;
 import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.model.Genre;
+import ru.yandex.practicum.filmorate.storage.director.DirectorStorage;
 import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
 import ru.yandex.practicum.filmorate.storage.genre.GenreStorage;
 import ru.yandex.practicum.filmorate.storage.mpa.MpaStorage;
@@ -30,16 +32,19 @@ public class FilmService {
     private final UserService userService;
     private final MpaStorage mpaStorage;
     private final GenreStorage genreStorage;
+    private final DirectorStorage directorStorage;
 
     @Autowired
     public FilmService(@Qualifier("filmDbStorage") FilmStorage filmStorage,
                        UserService userService,
                        MpaStorage mpaStorage,
-                       GenreStorage genreStorage) {
+                       GenreStorage genreStorage,
+                       DirectorStorage directorStorage) {
         this.filmStorage = filmStorage;
         this.userService = userService;
         this.mpaStorage = mpaStorage;
         this.genreStorage = genreStorage;
+        this.directorStorage = directorStorage;
     }
 
     public Collection<Film> findAll() {
@@ -58,6 +63,7 @@ public class FilmService {
     public Film create(Film film) {
         validateReleaseDate(film.getReleaseDate());
         validateMpaAndGenres(film);
+        validateDirectors(film);
 
         Film createdFilm = filmStorage.create(film);
         log.info("Добавлен новый фильм: id={}, name='{}'", createdFilm.getId(), createdFilm.getName());
@@ -74,6 +80,7 @@ public class FilmService {
         findById(newFilm.getId());
         validateReleaseDate(newFilm.getReleaseDate());
         validateMpaAndGenres(newFilm);
+        validateDirectors(newFilm);
 
         Film updatedFilm = filmStorage.update(newFilm);
         log.info("Обновлён фильм с id={}: {}", updatedFilm.getId(), updatedFilm);
@@ -130,6 +137,22 @@ public class FilmService {
                     log.warn("Жанр с id={} не найден", genre.getId());
                     throw new NotFoundException("Жанр с id=" + genre.getId() + " не найден");
                 }
+            }
+        }
+    }
+
+    private void validateDirectors(Film film) {
+        if (film.getDirectors() == null || film.getDirectors().isEmpty()) {
+            return;
+        }
+        Set<Long> existingDirectorIds = directorStorage.getAllDirectors().stream()
+                .map(Director::getId)
+                .collect(Collectors.toSet());
+
+        for (Director director : film.getDirectors()) {
+            if (!existingDirectorIds.contains(director.getId())) {
+                log.warn("Режиссёр с id={} не найден", director.getId());
+                throw new NotFoundException("Режиссёр с id=" + director.getId() + " не найден");
             }
         }
     }
