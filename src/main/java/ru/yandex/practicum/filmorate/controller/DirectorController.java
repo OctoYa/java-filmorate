@@ -33,8 +33,8 @@ public class DirectorController {
         return directorService.updateDirector(director);
     }
 
-    @DeleteMapping
-    public void deleteDirector(@RequestBody Director director) {
-        directorService.deleteDirector(director.getId());
+    @DeleteMapping("/{id}")
+    public void deleteDirector(@PathVariable Long id) {
+        directorService.deleteDirector(id);
     }
 }

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS films (
 
 CREATE TABLE IF NOT EXISTS film_directors (
     film_id INT NOT NULL REFERENCES films(id) ON DELETE CASCADE,
-    director_id INT NOT NULL REFERENCES directors(id) ON DELETE RESTRICT,
+    director_id INT NOT NULL REFERENCES directors(id) ON DELETE CASCADE,
     PRIMARY KEY (film_id, director_id)
 );
 
