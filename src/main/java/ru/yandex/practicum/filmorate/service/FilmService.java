@@ -87,6 +87,18 @@ public class FilmService {
         return updatedFilm;
     }
 
+    public Collection<Film> getFilmsByLikes(Long directorId) {
+        directorStorage.getDirectorById(directorId)
+                .orElseThrow(() -> new NotFoundException("Режиссёр с id=" + directorId + " не найден"));
+        return directorStorage.getFilmsByLikes(directorId);
+    }
+
+    public Collection<Film> getFilmsByYear(Long directorId) {
+        directorStorage.getDirectorById(directorId)
+                .orElseThrow(() -> new NotFoundException("Режиссёр с id=" + directorId + " не найден"));
+        return directorStorage.getFilmsByYear(directorId);
+    }
+
     @Transactional
     public void addLike(Long filmId, Long userId) {
         findById(filmId);

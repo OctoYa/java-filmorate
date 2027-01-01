@@ -62,9 +62,9 @@ public class FilmController {
             @PathVariable Long directorId,
             @RequestParam(defaultValue = "year") String sortBy) {
         if ("likes".equals(sortBy)) {
-            return directorService.getFilmsByLikes(directorId);
+            return filmService.getFilmsByLikes(directorId);
         } else if ("year".equals(sortBy)) {
-            return directorService.getFilmsByYear(directorId);
+            return filmService.getFilmsByYear(directorId);
         } else {
             throw new ValidationException("Параметр sortBy должен быть 'year' или 'likes'");
         }

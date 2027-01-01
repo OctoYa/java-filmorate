@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Director;
-import ru.yandex.practicum.filmorate.model.Film;
 import ru.yandex.practicum.filmorate.storage.director.DirectorStorage;
 
 import java.util.Collection;
@@ -20,18 +19,6 @@ public class DirectorService {
 
     public DirectorService(@Qualifier("directorDbStorage") DirectorStorage directorStorage) {
         this.directorStorage = directorStorage;
-    }
-
-    public Collection<Film> getFilmsByLikes(Long directorId) {
-        directorStorage.getDirectorById(directorId)
-                .orElseThrow(() -> new NotFoundException("Режиссёр с id=" + directorId + " не найден"));
-        return directorStorage.getFilmsByLikes(directorId);
-    }
-
-    public Collection<Film> getFilmsByYear(Long directorId) {
-        directorStorage.getDirectorById(directorId)
-                .orElseThrow(() -> new NotFoundException("Режиссёр с id=" + directorId + " не найден"));
-        return directorStorage.getFilmsByYear(directorId);
     }
 
     public Collection<Director> getAllDirectors() {
