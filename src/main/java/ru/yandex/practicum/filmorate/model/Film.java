@@ -32,5 +32,7 @@ public class Film {
     @NotNull(message = "MPA не может быть пустым")
     private Mpa mpa;
 
+    private final Set<Director> directors = new LinkedHashSet<>();
+
     private final Set<Genre> genres = new LinkedHashSet<>();
 }

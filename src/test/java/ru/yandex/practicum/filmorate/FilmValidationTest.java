@@ -13,7 +13,12 @@ import ru.yandex.practicum.filmorate.model.Genre;
 import ru.yandex.practicum.filmorate.model.Mpa;
 import ru.yandex.practicum.filmorate.service.FilmService;
 import ru.yandex.practicum.filmorate.service.UserService;
-import ru.yandex.practicum.filmorate.storage.*;
+import ru.yandex.practicum.filmorate.storage.film.FilmStorage;
+import ru.yandex.practicum.filmorate.storage.film.InMemoryFilmStorage;
+import ru.yandex.practicum.filmorate.storage.genre.GenreStorage;
+import ru.yandex.practicum.filmorate.storage.mpa.MpaStorage;
+import ru.yandex.practicum.filmorate.storage.user.InMemoryUserStorage;
+import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -61,8 +66,9 @@ class FilmValidationTest {
             }
         };
 
-        FilmService filmService = new FilmService(filmStorage, userService, dummyMpaStorage, dummyGenreStorage);
-        filmController = new FilmController(filmService);
+        FilmService filmService = new FilmService(filmStorage, userService,
+                dummyMpaStorage, dummyGenreStorage, null);
+        filmController = new FilmController(filmService, null);
     }
 
     private Film createValidFilm() {
@@ -133,4 +139,3 @@ class FilmValidationTest {
         assertFalse(violations.isEmpty(), "Пустой объект Film не должен проходить валидацию");
     }
 }
-
